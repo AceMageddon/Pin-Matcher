@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pin Matcher</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #0e1014;
+      color: #e7e9ee;
+      font: 14px/1.45 "Segoe UI", sans-serif;
+    }
+
+    a {
+      color: #a8f0e6;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button, select {
+      padding: 5px 11px;
+      background: #1b2029;
+      border: 1px solid #343c49;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover {
+      border-color: #8d95a5;
+    }
+
+    #header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 52px;
+      padding: 0 18px;
+      background: #0e1014;
+      border-bottom: 1px solid #262c36;
+    }
+
+    #header h1 {
+      margin: 0;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    #board {
+      flex: 1;
+      overflow: hidden;
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #info {
+      color: #8d95a5;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    #main {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+    }
+
+    #side {
+      position: sticky;
+      top: 52px;
+      height: calc(100vh - 52px);
+      overflow-y: auto;
+      padding: 4px 16px 28px;
+      background: #151920;
+      border-right: 1px solid #262c36;
+    }
+
+    h2 {
+      margin: 18px 0 4px;
+      color: #8d95a5;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .hint {
+      margin: 0 0 6px;
+      color: #8d95a5;
+      font-size: 12px;
+    }
+
+    .keyword {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 7px 0 8px;
+      border-bottom: 1px solid #262c36;
+    }
+
+    .keyword .label {
+      overflow: hidden;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: help;
+    }
+
+    .keyword .number {
+      color: #8d95a5;
+      font-size: 12px;
+    }
+
+    .keyword input {
+      grid-column: 1 / 3;
+      width: 100%;
+      margin: 5px 0 3px;
+      accent-color: #45d0c0;
+    }
+
+    .keyword.avoid input {
+      accent-color: #ef6b6b;
+    }
+
+    .keyword.off .label {
+      color: #8d95a5;
+      text-decoration: line-through;
+    }
+
+    .weak {
+      color: #f0b35a;
+      font-size: 11px;
+    }
+
+    #buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    #keywords {
+      display: none;
+      width: 100%;
+      height: 200px;
+      margin-top: 10px;
+      padding: 8px;
+      background: #0e1014;
+      border: 1px solid #343c49;
+      border-radius: 7px;
+      font: 12px Consolas, monospace;
+    }
+
+    #pins {
+      min-width: 0;
+      padding: 16px 18px 48px;
+    }
+
+    #summary {
+      margin: 0 0 12px;
+      color: #8d95a5;
+      font-size: 13px;
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: #151920;
+      border: 1px solid #262c36;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .card:hover, .card:focus-visible {
+      border-color: #45d0c0;
+      outline: none;
+    }
+
+    .card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      object-position: 50% 15%;
+      background: #0a0c0f;
+    }
+
+    .place, .score {
+      position: absolute;
+      top: 8px;
+      padding: 1px 8px;
+      background: #08090ccc;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    .place {
+      left: 8px;
+      font-weight: 600;
+    }
+
+    .score {
+      right: 8px;
+    }
+
+    .line {
+      height: 4px;
+      background: #262c36;
+    }
+
+    .line div {
+      height: 100%;
+      background: #45d0c0;
+    }
+
+    .words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 38px;
+      padding: 8px 10px;
+    }
+
+    .word {
+      max-width: 100%;
+      overflow: hidden;
+      padding: 1px 7px;
+      background: #163331;
+      border-radius: 20px;
+      color: #a8f0e6;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .word.avoid {
+      background: #371c1f;
+      color: #ffcaca;
+    }
+
+    .word.copies {
+      background: #38311a;
+      color: #fbe9a5;
+    }
+
+    #more {
+      display: block;
+      margin: 22px auto 0;
+    }
+
+    #viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      background: #060709f2;
+    }
+
+    #stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-width: 0;
+      min-height: 0;
+      padding: 24px 12px;
+    }
+
+    #picture {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    #stage button {
+      height: 64px;
+      font-size: 24px;
+    }
+
+    #details {
+      overflow-y: auto;
+      padding: 18px 20px 28px;
+      background: #151920;
+      border-left: 1px solid #262c36;
+    }
+
+    #close {
+      float: right;
+    }
+
+    #details h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    #title {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    #text {
+      margin: 2px 0 0;
+      color: #8d95a5;
+      font-size: 13px;
+    }
+
+    #links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    #links a {
+      padding: 5px 10px;
+      border: 1px solid #343c49;
+      border-radius: 7px;
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    #bars {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 110px 30px;
+      gap: 5px 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    #bars .name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #bars .avoid div {
+      background: #ef6b6b;
+    }
+
+    #bars .off {
+      opacity: 0.4;
+    }
+
+    #file {
+      width: 100%;
+      margin: 16px 0 6px;
+      padding: 5px 7px;
+      background: #0e1014;
+      border: 1px solid #343c49;
+      border-radius: 7px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 900px) {
+      #main {
+        grid-template-columns: 1fr;
+      }
+
+      #side {
+        position: static;
+        height: auto;
+        border-right: none;
+      }
+
+      #viewer {
+        grid-template-columns: 1fr;
+        grid-template-rows: 55vh minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="header">
+  <h1>Pin Matcher</h1>
+  <div id="board"></div>
+  <div id="info"></div>
+</div>
+<div id="main">
+  <div id="side">
+    <h2>Looking for</h2>
+    <p class="hint">Drag to decide how much a keyword counts, 0 switches it off. Hold the mouse over its name to see what the model looks for.</p>
+    <div id="wanted"></div>
+    <h2 id="avoidtitle">Avoiding</h2>
+    <div id="avoided"></div>
+    <h2 id="wholetitle">The whole picture</h2>
+    <div id="whole"></div>
+    <div id="buttons">
+      <button onclick="location.reload()">Reset</button>
+      <button id="copybutton" onclick="copykeywords()">Copy keywords</button>
+      <select id="show" onchange="changeshow()" aria-label="How many pins to show"></select>
+    </div>
+    <textarea id="keywords" readonly aria-label="Your keywords"></textarea>
+    <h2>How it works</h2>
+    <p class="hint">Every pin is compared with every keyword, and then with the rest of your board. That is why 100 means the best pin of this board and 0 the furthest one, not a perfect match and a miss.</p>
+    <p class="hint">Do you like what the sliders gave you? Press Copy keywords and put the text into your keyword file, the next match will start from there.</p>
+  </div>
+  <div id="pins">
+    <p id="summary"></p>
+    <div id="grid"></div>
+    <button id="more" onclick="showmore()">Show more</button>
+  </div>
+</div>
+<div id="viewer" role="dialog" aria-label="The pin">
+  <div id="stage">
+    <button onclick="openpin(chosen - 1)" aria-label="Previous pin">‹</button>
+    <img id="picture" alt="">
+    <button onclick="openpin(chosen + 1)" aria-label="Next pin">›</button>
+  </div>
+  <div id="details">
+    <button id="close" onclick="closepin()">Close</button>
+    <h3 id="number"></h3>
+    <p id="title"></p>
+    <p id="text"></p>
+    <div id="links"></div>
+    <p class="hint">Better than this percent of your pins:</p>
+    <div id="bars"></div>
+    <input id="file" readonly aria-label="The picture on this computer">
+    <button id="filebutton" onclick="copyfile()">Copy path</button>
+    <p class="hint">Type like and this path to find the pins that look the same.</p>
+  </div>
+</div>
+<script id="data" type="application/json">PIN_MATCHER_DATA</script>
+<script>
+  const data = JSON.parse(document.querySelector('#data').textContent)
+  const pins = data.pins
+  const grid = document.querySelector('#grid')
+  const viewer = document.querySelector('#viewer')
+  let weights = data.weights
+  let aboutweight = data.aboutweight
+  let likeweight = data.likeweight
+  let show = data.results
+  let cards = []
+  let score = []
+  let order = []
+  let chosen = -1
+
+  function add(parent, tag, name, text) {
+    const element = document.createElement(tag)
+    element.className = name
+    element.textContent = text
+    parent.appendChild(element)
+    return element
+  }
+
+  function rate() {
+    let total = []
+    let middle = 0
+    for (let i = 0; i < pins.length; i++) {
+      let sum = 0
+      for (let k = 0; k < weights.length; k++) {
+        if (data.avoid[k] == 0) {
+          sum = sum + weights[k] * pins[i].value[k]
+        }
+        if (data.avoid[k] == 1 && pins[i].value[k] > 0) {
+          sum = sum - weights[k] * pins[i].value[k]
+        }
+      }
+      total.push(sum)
+      middle = middle + sum / pins.length
+    }
+    let spread = 0
+    for (let i = 0; i < pins.length; i++) {
+      spread = spread + (total[i] - middle) * (total[i] - middle) / pins.length
+    }
+    spread = Math.sqrt(spread)
+    if (spread < 0.000001) {
+      spread = 1
+    }
+    for (let i = 0; i < pins.length; i++) {
+      total[i] = (total[i] - middle) / spread
+      if (data.aboutweight > 0) {
+        total[i] = total[i] + aboutweight * pins[i].about
+      }
+      if (data.likeweight > 0) {
+        total[i] = total[i] + likeweight * pins[i].like
+      }
+    }
+
+    order = []
+    for (let i = 0; i < pins.length; i++) {
+      order.push(i)
+    }
+    order.sort(function (a, b) {
+      return total[b] - total[a] || a - b
+    })
+    const best = total[order[0]]
+    const worst = total[order[order.length - 1]]
+    for (let i = 0; i < pins.length; i++) {
+      score[i] = 0
+      if (best - worst > 0.000001) {
+        score[i] = 100 * (total[i] - worst) / (best - worst)
+      }
+    }
+  }
+
+  function addkeyword(parent, name, label, hint, weight, strength, change) {
+    const box = add(parent, 'div', 'keyword ' + name, '')
+    add(box, 'div', 'label', label).title = hint
+    const number = add(box, 'div', 'number', 'x' + weight)
+    const slider = add(box, 'input', '', '')
+    slider.type = 'range'
+    slider.min = 0
+    slider.max = Math.max(3, weight)
+    slider.step = 0.25
+    slider.value = weight
+    slider.setAttribute('aria-label', label)
+    if (strength < 0.7) {
+      add(box, 'div', 'weak', 'the model hardly sees a difference here').title = 'Describe it in your keyword file with words that can be seen.'
+    }
+    if (weight == 0) {
+      box.classList.add('off')
+    }
+    slider.oninput = function () {
+      number.textContent = 'x' + slider.value
+      box.classList.toggle('off', slider.value == 0)
+      change(Number(slider.value))
+      rate()
+      showpins()
+    }
+  }
+
+  function lookfor(k) {
+    let text = data.phrases[k].join(' | ')
+    if (data.opposites[k].length > 0) {
+      text = text + ' vs ' + data.opposites[k].join(' | ')
+    }
+    return text
+  }
+
+  function addkeywords() {
+    for (let k = 0; k < weights.length; k++) {
+      let parent = document.querySelector('#wanted')
+      let name = ''
+      if (data.avoid[k] == 1) {
+        parent = document.querySelector('#avoided')
+        name = 'avoid'
+      }
+      addkeyword(parent, name, data.labels[k], 'Looks for: ' + lookfor(k), weights[k], data.strength[k], function (weight) {
+        weights[k] = weight
+      })
+    }
+    const whole = document.querySelector('#whole')
+    if (data.aboutweight > 0) {
+      let label = 'All keywords together'
+      if (data.ownabout == 1) {
+        label = 'Your description'
+      }
+      addkeyword(whole, '', label, data.about.join('\n'), aboutweight, 1, function (weight) {
+        aboutweight = weight
+      })
+    }
+    if (data.likeweight > 0) {
+      addkeyword(whole, '', 'Looks like your picture', data.like.join('\n'), likeweight, 1, function (weight) {
+        likeweight = weight
+      })
+    }
+    if (data.avoid.indexOf(1) == -1) {
+      document.querySelector('#avoidtitle').style.display = 'none'
+    }
+    if (whole.children.length == 0) {
+      document.querySelector('#wholetitle').style.display = 'none'
+    }
+  }
+
+  function addcards() {
+    for (let i = 0; i < pins.length; i++) {
+      const card = add(grid, 'div', 'card', '')
+      card.tabIndex = 0
+      card.onclick = function () {
+        openpin(order.indexOf(i))
+      }
+      card.onkeydown = function (event) {
+        if (event.key == 'Enter') {
+          openpin(order.indexOf(i))
+        }
+      }
+      const picture = add(card, 'img', '', '')
+      picture.loading = 'lazy'
+      picture.alt = pins[i].title
+      picture.src = pins[i].thumb
+      add(card, 'div', 'place', '')
+      add(card, 'div', 'score', '')
+      add(add(card, 'div', 'line', ''), 'div', '', '')
+      add(card, 'div', 'words', '')
+      cards.push(card)
+    }
+  }
+
+  function showpins() {
+    for (let place = 0; place < order.length; place++) {
+      const i = order[place]
+      cards[i].style.display = 'none'
+      if (place < show) {
+        cards[i].style.display = 'block'
+        cards[i].querySelector('.place').textContent = '#' + (place + 1)
+        cards[i].querySelector('.score').textContent = Math.round(score[i])
+        cards[i].querySelector('.line div').style.width = score[i] + '%'
+        showwords(i)
+      }
+      grid.appendChild(cards[i])
+    }
+
+    let text = 'The best ' + Math.min(show, pins.length) + ' of ' + pins.length + ' pins'
+    if (data.shuffle == 1) {
+      text = text + ', scanned in random order (seed ' + data.seed + ')'
+    }
+    document.querySelector('#summary').textContent = text + '.'
+    document.querySelector('#more').style.display = 'none'
+    if (show < pins.length) {
+      document.querySelector('#more').style.display = 'block'
+    }
+    document.querySelector('#show').value = show
+  }
+
+  function showwords(i) {
+    const words = cards[i].querySelector('.words')
+    words.textContent = ''
+    let strong = []
+    for (let k = 0; k < weights.length; k++) {
+      if (data.avoid[k] == 0 && weights[k] > 0 && pins[i].percent[k] >= 70 && pins[i].value[k] >= 0.5) {
+        strong.push(k)
+      }
+    }
+    strong.sort(function (a, b) {
+      return weights[b] * pins[i].value[b] - weights[a] * pins[i].value[a]
+    })
+    for (let k = 0; k < strong.length && k < 4; k++) {
+      add(words, 'div', 'word', data.labels[strong[k]])
+    }
+    for (let k = 0; k < weights.length; k++) {
+      if (data.avoid[k] == 1 && weights[k] > 0 && pins[i].percent[k] >= 85) {
+        add(words, 'div', 'word avoid', data.labels[k])
+      }
+    }
+    if (pins[i].copies.length > 0) {
+      add(words, 'div', 'word copies', 'saved ' + (pins[i].copies.length + 1) + ' times')
+    }
+  }
+
+  function addshow() {
+    let numbers = [25, 50, 100, 250, 500, data.results]
+    numbers.sort(function (a, b) {
+      return a - b
+    })
+    for (let i = 0; i < numbers.length; i++) {
+      if (numbers[i] < pins.length && numbers[i] != numbers[i - 1]) {
+        add(document.querySelector('#show'), 'option', '', 'best ' + numbers[i]).value = numbers[i]
+      }
+    }
+    add(document.querySelector('#show'), 'option', '', 'all ' + pins.length).value = pins.length
+  }
+
+  function changeshow() {
+    show = Number(document.querySelector('#show').value)
+    showpins()
+  }
+
+  function showmore() {
+    const options = document.querySelector('#show').options
+    show = Number(options[document.querySelector('#show').selectedIndex + 1].value)
+    showpins()
+  }
+
+  function addlink(text, link) {
+    if (link != '') {
+      const element = add(document.querySelector('#links'), 'a', '', text)
+      element.href = link
+      element.target = '_blank'
+      element.rel = 'noopener noreferrer'
+    }
+  }
+
+  function addbar(label, hint, percent, name) {
+    const bars = document.querySelector('#bars')
+    add(bars, 'div', 'name ' + name, label).title = hint
+    add(add(bars, 'div', 'line ' + name, ''), 'div', '', '').style.width = percent + '%'
+    add(bars, 'div', name, percent)
+  }
+
+  function openpin(place) {
+    if (place >= 0 && place < pins.length) {
+      const pin = pins[order[place]]
+      chosen = place
+      document.querySelector('#picture').src = pin.picture
+      document.querySelector('#picture').alt = pin.title
+      document.querySelector('#number').textContent = '#' + (place + 1) + ', ' + Math.round(score[order[place]]) + ' points'
+      document.querySelector('#title').textContent = pin.title
+      document.querySelector('#text').textContent = pin.text
+      document.querySelector('#file').value = pin.file
+      document.querySelector('#filebutton').textContent = 'Copy path'
+
+      document.querySelector('#links').textContent = ''
+      addlink('Open on Pinterest', pin.page)
+      addlink('Where it comes from', pin.link)
+      for (let i = 0; i < pin.copies.length; i++) {
+        if (pin.copies[i].slice(0, 4) == 'http') {
+          addlink('Copy ' + (i + 1), pin.copies[i])
+        }
+      }
+
+      document.querySelector('#bars').textContent = ''
+      for (let k = 0; k < weights.length; k++) {
+        let name = ''
+        let label = data.labels[k]
+        if (data.avoid[k] == 1) {
+          name = 'avoid'
+          label = 'avoid: ' + label
+        }
+        if (weights[k] == 0 || data.strength[k] < 0.7) {
+          name = name + ' off'
+        }
+        addbar(label, 'Looks for: ' + lookfor(k), pin.percent[k], name)
+      }
+      if (data.aboutweight > 0) {
+        addbar('the whole picture', data.about.join('\n'), pin.aboutpercent, '')
+      }
+      if (data.likeweight > 0) {
+        addbar('looks like your picture', data.like.join('\n'), pin.likepercent, '')
+      }
+      viewer.style.display = 'grid'
+      document.body.style.overflow = 'hidden'
+    }
+  }
+
+  function closepin() {
+    chosen = -1
+    viewer.style.display = 'none'
+    document.body.style.overflow = 'auto'
+  }
+
+  function copykeywords() {
+    let text = ''
+    for (let k = 0; k < weights.length; k++) {
+      if (data.avoid[k] == 1) {
+        text = text + '-'
+      }
+      text = text + data.labels[k]
+      if (lookfor(k) != data.labels[k]) {
+        text = text + ' = ' + lookfor(k)
+      }
+      if (weights[k] != 1) {
+        text = text + ' *' + weights[k]
+      }
+      text = text + '\n'
+    }
+    if (data.ownabout == 1) {
+      text = text + '> ' + data.about.join('\n> ') + '\n'
+    }
+    const keywords = document.querySelector('#keywords')
+    keywords.style.display = 'block'
+    keywords.value = text
+    keywords.select()
+    document.execCommand('copy')
+    document.querySelector('#copybutton').textContent = 'Copied'
+  }
+
+  function copyfile() {
+    document.querySelector('#file').select()
+    document.execCommand('copy')
+    document.querySelector('#filebutton').textContent = 'Copied'
+  }
+
+  document.onkeydown = function (event) {
+    if (chosen != -1) {
+      if (event.key == 'Escape') {
+        closepin()
+      }
+      if (event.key == 'ArrowRight') {
+        openpin(chosen + 1)
+      }
+      if (event.key == 'ArrowLeft') {
+        openpin(chosen - 1)
+      }
+    }
+  }
+
+  document.querySelector('#stage').onclick = function (event) {
+    if (event.target.id == 'stage') {
+      closepin()
+    }
+  }
+
+  document.querySelector('#board').textContent = data.board
+  document.querySelector('#info').textContent = data.model.split('/').pop() + ', ' + data.time
+  addkeywords()
+  addcards()
+  addshow()
+  rate()
+  showpins()
+</script>
+</body>
+</html>

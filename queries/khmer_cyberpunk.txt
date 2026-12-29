@@ -1,0 +1,34 @@
+# One keyword on a line. Change the file, save it and type match again.
+#
+#   Cyberpunk                          the model looks for the word itself
+#   Fade Cut = a fade haircut          the model looks for the words after =
+#   Melee = a sword | a knife          any of them is fine, the best one counts
+#   Male = a man vs a woman            closer to the first than to the second
+#   Tech hair *2                       counts twice, *0 switches it off
+#   -group of people                   pins with it go lower, the same as under [avoid]
+#   > a tense man in a red jacket      the whole picture in one sentence
+#
+# Write what can be seen: "holding a sword" works much better than "Melee".
+
+Cyberpunk = cyberpunk | neon-lit futuristic sci-fi
+South East Asian = a Southeast Asian man | Southeast Asian facial features
+Khmer = a Cambodian man | Khmer ornamental patterns
+Male = a man | male character vs a woman | female character
+Nonbinary-leaning = an androgynous man | androgynous features
+Tense = a tense, serious expression | a wary, guarded pose
+Solo = a single character alone
+Generic Fashion = casual streetwear | everyday clothes
+Fade Cut = a fade haircut | short hair with shaved faded sides
+Glowing Red hair = glowing red hair | neon red hair
+Hazel eyes = hazel eyes | green-brown eyes
+Tech hair = cybernetic hair | hair with glowing tech implants | fiber optic hair
+Melee = holding a sword | holding a blade | melee weapon
+Ranged = holding a gun | holding a pistol | ranged weapon
+Jacket with a blown up tower = a jacket with a graphic print of an exploding tower | a jacket printed with a burning skyscraper
+
+# The model doesn't know this word, so it is switched off until it says what Kroal looks like.
+Kroal *0
+
+[avoid]
+# group of people
+# landscape without people
